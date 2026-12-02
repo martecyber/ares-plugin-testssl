@@ -43,6 +43,7 @@ public class TestsslCSVParser implements ImportParser {
         try (BufferedReader br = new BufferedReader(new InputStreamReader(new ByteArrayInputStream(content), StandardCharsets.UTF_8))) {
             String line = br.readLine(); // skip header
             if (line == null) return result;
+            String[] header = parseCsvLine(line);
 
             while ((line = br.readLine()) != null) {
                 line = line.trim();
@@ -87,7 +88,12 @@ public class TestsslCSVParser implements ImportParser {
 
                 String raw;
                 try {
-                    raw = MAPPER.writeValueAsString(Map.of("id", idSeverity, "finding", finding, "cve", cve != null ? cve : "", "cwe", cwe != null ? cwe : ""));
+                    // Every column of the row, under the header's own names.
+                    Map<String, String> row = new java.util.LinkedHashMap<>();
+                    for (int i = 0; i < cols.length; i++) {
+                        row.put(i < header.length ? header[i].trim() : "column" + (i + 1), cols[i]);
+                    }
+                    raw = MAPPER.writeValueAsString(row);
                 } catch (Exception e) { raw = "{}"; }
 
                 String title = "TLS: " + (id.length() > 0 ? id.replace('_', ' ') : finding.substring(0, Math.min(80, finding.length())));
